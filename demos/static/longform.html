@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Haas-ja-v1.0 · 長時間音声の書き起こしデモ</title>
+    <title>Haas-ja-v1.5 文字起こしデモ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" />
@@ -14,11 +14,11 @@
     <div class="page">
       <header>
         <div>
-          <div class="brand">Haas-ja-v1.0</div>
-          <h1 data-t="title">長時間音声の書き起こしデモ</h1>
+          <div class="brand">Third Intelligence</div>
+          <h1 data-t="title">Haas-ja-v1.5 文字起こしデモ</h1>
         </div>
         <nav>
-          <a href="/longform" aria-current="page" data-t="navLongform">長時間音声</a>
+          <a href="/longform" aria-current="page" data-t="navLongform">バッチ推論</a>
           <a href="/realtime" data-t="navRealtime">リアルタイム</a>
         </nav>
         <div class="status" id="status"><i></i><span>…</span></div>
@@ -26,23 +26,26 @@
 
       <div class="source">
         <button class="chip primary" id="pick" data-t="pick">音声ファイルを選択…</button>
-        <input type="file" id="file" accept="audio/*" hidden />
-        <span class="phase" id="filename"></span>
+        <input type="file" id="file" accept="audio/*,video/*" hidden />
+        <button class="chip" id="mic"><i></i><span id="mic-label" data-t="mic">マイクで録音</span></button>
         <span class="spacer"></span>
-        <span class="label" data-t="batch">バッチ</span>
-        <select class="select" id="batch" aria-label="batch size">
-          <option value="1">1</option><option value="4">4</option><option value="16">16</option>
-          <option value="32">32</option><option value="64" selected>64</option>
-        </select>
+        <label class="chip" id="format-field"><span data-t="formatLabel">形式</span><select class="model-select" id="format">
+          <option value="txt">TXT</option><option value="srt">SRT</option>
+        </select></label>
+        <button class="chip" id="download" data-t="download" disabled>文字起こしをダウンロード</button>
       </div>
 
       <section class="stage">
-        <div class="stats">
+        <div class="filename" id="filename"></div>
+        <div class="stats compact">
           <div class="stat"><div class="k" data-t="audioLen">音声の長さ</div><div class="v" id="s-audio">–</div></div>
-          <div class="stat"><div class="k" data-t="elapsed">処理時間</div><div class="v"><span id="s-elapsed">–</span><small>s</small></div></div>
+          <div class="stat"><div class="k" data-t="modelTime">モデル処理時間</div><div class="v"><span id="s-model">–</span><small>s</small></div></div>
+          <div class="stat"><div class="k" data-t="speed">速度（実時間比）</div><div class="v"><span id="s-speed">–</span><small>×</small></div></div>
+          <div class="stat" id="t-diar" hidden><div class="k" data-t="diarTime">話者分離</div><div class="v"><span id="s-diar">–</span><small>s</small></div></div>
         </div>
         <div class="wave">
           <canvas id="wave"></canvas>
+          <canvas class="lanes" id="lanes" hidden></canvas>
           <div class="axis" id="axis"></div>
         </div>
         <div class="caption">
@@ -53,7 +56,7 @@
         </div>
       </section>
 
-      <div class="transcript" id="transcript"><div class="hint" data-t="empty">音声ファイルを選ぶか、ここにドロップすると書き起こしが表示されます</div></div>
+      <div class="transcript" id="transcript"><div class="hint" data-t="empty">音声ファイルを選ぶ（ここにドロップしても可）か、マイクで録音すると文字起こしが表示されます</div></div>
       <audio id="player" preload="metadata"></audio>
     </div>
     <script type="module" src="/static/longform.js"></script>

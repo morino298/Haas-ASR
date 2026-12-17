@@ -13,6 +13,12 @@ dist/
 *.ckpt
 *.pt
 *.safetensors
+*.gguf
+*.onnx
+
+# Arrays written while checking a runtime (haas-gguf --dump) and voiceprints
+*.npy
+*.f32
 
 # Audio and video: host elsewhere and link from the README
 *.wav
@@ -28,6 +34,12 @@ dist/
 # Local outputs
 outputs/
 *.log
+
+# Core ML models and Swift build outputs (ondevice/coreml)
+*.mlpackage
+*.mlmodelc
+.build/
+.swiftpm/
 
 # OS / editor
 .DS_Store

@@ -43,7 +43,7 @@ import torch
 from nemo.collections.asr.modules.rnnt import RNNTDecoder
 from torch import nn
 
-from haas_asr._fla import load_kda_class
+from haas_asr._kda import load_kda_class
 
 # Prefix of this module's keys in ``model.decoder.prednet``.
 CONFIG_PREFIX = "kda_"

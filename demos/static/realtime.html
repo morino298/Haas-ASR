@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Haas-ja-v1.0 · リアルタイム文字起こしデモ</title>
+    <title>Haas-ja-v1.5 文字起こしデモ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600;700&display=swap" />
@@ -14,11 +14,11 @@
     <div class="page">
       <header>
         <div>
-          <div class="brand">Haas-ja-v1.0</div>
-          <h1 data-t="title">リアルタイム文字起こしデモ</h1>
+          <div class="brand">Third Intelligence</div>
+          <h1 data-t="title">Haas-ja-v1.5 文字起こしデモ</h1>
         </div>
         <nav>
-          <a href="/longform" data-t="navLongform">長時間音声</a>
+          <a href="/longform" data-t="navLongform">バッチ推論</a>
           <a href="/realtime" aria-current="page" data-t="navRealtime">リアルタイム</a>
         </nav>
         <div class="status" id="status"><i></i><span>…</span></div>
@@ -27,29 +27,40 @@
       <div class="source">
         <button class="chip primary" id="mic"><i></i><span id="mic-label" data-t="mic">マイクで話す</span></button>
         <button class="chip dashed" id="pick"><span id="pick-label" data-t="pick">音声ファイルを再生…</span></button>
-        <input type="file" id="file" accept="audio/*" hidden />
+        <input type="file" id="file" accept="audio/*,video/*" hidden />
+        <span class="spacer"></span>
+        <label class="chip" id="format-field"><span data-t="formatLabel">形式</span><select class="model-select" id="format">
+          <option value="txt">TXT</option><option value="srt">SRT</option>
+        </select></label>
+        <button class="chip" id="download" data-t="download" disabled>文字起こしをダウンロード</button>
       </div>
 
       <section class="stage">
-        <div class="stats">
+        <div class="stats compact">
           <div class="stat"><div class="k" data-t="delay">遅延（エンドツーエンド・中央値）</div><div class="v"><span id="m-delay">–</span><small>ms</small></div></div>
           <div class="stat"><div class="k" data-t="model">モデル処理</div><div class="v"><span id="m-model">–</span><small>ms</small></div></div>
           <div class="stat"><div class="k" data-t="audioLen">音声の長さ</div><div class="v" id="m-audio">–</div></div>
+          <div class="stat" id="spk-stat" hidden><div class="k" data-t="spkLag">話者ラベルの遅れ（中央値）</div><div class="v"><span id="m-spk">–</span><small>ms</small></div></div>
         </div>
         <div class="wave">
           <canvas id="wave"></canvas>
+          <canvas class="lanes" id="lanes" hidden></canvas>
           <div class="axis" id="axis"></div>
         </div>
         <div class="caption">
           <span class="state off" id="state"><i></i><span id="state-text" data-t="idle">待機中</span></span>
+          <button class="play" id="play" disabled hidden aria-label="play"><i></i></button>
+          <span class="ptime" id="ptime" hidden></span>
           <span class="legend">
             <span><b class="settled"></b><span data-t="settled">確定</span></span>
             <span><b class="pending"></b><span data-t="pending">認識中</span></span>
           </span>
+          <span class="phase" id="method"></span>
         </div>
       </section>
 
-      <div class="transcript" id="transcript"><div class="hint" data-t="empty">マイクで話すか音声ファイルを再生すると、ここに書き起こしが表示されます</div></div>
+      <div class="transcript" id="transcript"><div class="hint" data-t="empty">マイクで話すか音声ファイルを再生すると、ここに文字起こしが表示されます</div></div>
+      <audio id="player" preload="auto"></audio>
     </div>
     <script type="module" src="/static/realtime.js"></script>
   </body>

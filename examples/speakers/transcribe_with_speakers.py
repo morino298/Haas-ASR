@@ -20,6 +20,8 @@ MAX_PAUSE = 1.0  # seconds: a speaker's segments closer than this are one turn
 MAX_TURN = 30.0  # seconds: longer turns are cut at quiet points, as in long-form
 
 
+# demos/diarizer/server.py loads the same model: its environment and this one are separate,
+# so neither can import the other's code.
 def load_diarizer(name: str, device: str = "cuda"):
     from nemo.collections.asr.models import SortformerEncLabelModel
 
@@ -61,33 +63,56 @@ def timestamp(seconds: float) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("audio", help="audio file")
-    parser.add_argument("--model", default="third-intelligence/Haas-ja-v1.0")
+    parser.add_argument("--model", default="third-intelligence/Haas-ja-v1.5")
     parser.add_argument("--diarizer", default=DIARIZER)
+    parser.add_argument(
+        "--device",
+        default="auto",
+        help="device for Haas: auto, cuda, cpu, or mps (the diarizer runs on CUDA when Haas "
+        "does, otherwise on the CPU)",
+    )
     parser.add_argument("--words", nargs="*", default=[], help='"written form=reading,..."')
+    parser.add_argument("--mode", help="transcription mode (e.g. verbatim or intended)")
     parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="accelerate Haas transcription with haas_asr.fast",
+    )
     args = parser.parse_args()
 
     import torch
 
+    import haas_asr.fast
+    from haas_asr.model import resolve_device
+
+    device = resolve_device(args.device)
     audio = haas_asr.load_audio(args.audio)
-    diarizer = load_diarizer(args.diarizer)
+    diarizer = load_diarizer(
+        args.diarizer, "cuda" if torch.device(device).type == "cuda" else "cpu"
+    )
     with torch.no_grad():
         (segments,) = diarizer.diarize(
             audio=[audio], sample_rate=haas_asr.SAMPLE_RATE, batch_size=1, verbose=False
         )
     turns = speaker_turns(segments)
 
-    model = haas_asr.load_model(args.model)
-    vocabulary = haas_asr.Vocabulary.parse(args.words)
+    model = haas_asr.load_model(args.model, device=device)
+    vocabulary = haas_asr.Vocabulary.parse(args.words) if args.words else None
     pieces = [turn_pieces(audio, turn) for turn in turns]
-    texts = iter(
-        haas_asr.transcribe(
+    flat_pieces = [piece for turn in pieces for piece in turn]
+    if args.fast:
+        fast = haas_asr.fast.accelerate(model, batch_hint=args.batch_size)
+        raw_texts = fast(flat_pieces, vocabulary=vocabulary, mode=args.mode)
+    else:
+        raw_texts = haas_asr.transcribe(
             model,
-            [piece for turn in pieces for piece in turn],
+            flat_pieces,
             batch_size=args.batch_size,
             vocabulary=vocabulary,
+            mode=args.mode,
         )
-    )
+    texts = iter(raw_texts)
     for (start, _, speaker), turn in zip(turns, pieces, strict=True):
         text = "".join(next(texts) for _ in turn)
         if text:

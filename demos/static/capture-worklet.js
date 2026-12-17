@@ -23,7 +23,7 @@ class Capture extends AudioWorkletProcessor {
       this.out.push(merged[i] * (1 - f) + merged[i + 1] * f);
       this.position += this.ratio;
     }
-    const used = Math.floor(this.position);
+    const used = Math.min(Math.floor(this.position), merged.length);
     this.carry = merged.slice(used);
     this.position -= used;
     while (this.out.length >= this.frameSize) {

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Haas On-Device Dictation</title>
+<style>
+  :root {
+    --haas-green: #C8E69C;
+    --haas-deep: #3D7A1C;
+    --haas-night: #141712;
+    --bg: #f6f7f5;
+    --card: #ebede9;
+    --text: #161815;
+    --muted: #666c63;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111310;
+      --card: #1d201b;
+      --text: #f0f2ee;
+      --muted: #989f94;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; justify-content: center; min-height: 100vh; padding: 20px;
+  }
+  .app {
+    width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .bar { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; }
+  .subtitle {
+    text-align: center; font-size: 12px; font-weight: 600; color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .modes {
+    display: inline-flex; background: var(--card); padding: 3px; border-radius: 999px; gap: 2px;
+  }
+  .modes button {
+    border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .modes button.active { background: var(--haas-green); color: var(--haas-night); }
+  .pill {
+    border: 0; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600;
+    padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  }
+  .pill.active { background: var(--haas-green); color: var(--haas-night); }
+  .pill:disabled, .modes button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .speaker-row {
+    display: flex; align-items: center; justify-content: space-between; font-size: 13px;
+    padding: 0 4px;
+  }
+  .speaker-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .card {
+    flex: 1; min-height: 260px; max-height: 50vh; overflow-y: auto;
+    background: var(--card); border-radius: 24px; padding: 20px;
+    font-size: 20px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  }
+  .placeholder { color: var(--muted); opacity: 0.7; }
+  .caret { color: var(--haas-deep); font-weight: 700; }
+  .draft { color: var(--muted); }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 8px 0; }
+  .status { font-size: 13px; color: var(--muted); min-height: 40px; text-align: center; display: flex; align-items: center; }
+  .voicebar {
+    display: none; align-items: center; gap: 14px;
+    background: var(--haas-night); color: #fff; padding: 10px 18px; border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+  .voicebar.show { display: inline-flex; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--haas-green); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .bars { display: flex; align-items: center; gap: 3px; height: 30px; }
+  .bars span { width: 3px; height: 4px; border-radius: 2px; background: var(--haas-green); transition: height 0.08s ease-out; }
+  .timer { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.85; }
+  .mic-wrap { position: relative; width: 88px; height: 88px; display: grid; place-items: center; }
+  .halo {
+    position: absolute; inset: 0; border-radius: 50%; background: var(--haas-green);
+    opacity: 0; transition: transform 0.08s ease-out, opacity 0.15s; pointer-events: none;
+  }
+  .mic {
+    position: relative; width: 84px; height: 84px; border-radius: 50%; border: 0; cursor: pointer;
+    background: var(--haas-green); color: var(--haas-night); font-size: 28px; font-weight: 700;
+    box-shadow: 0 6px 20px rgba(200, 230, 156, 0.45); display: grid; place-items: center;
+  }
+  .mic:disabled { opacity: 0.4; cursor: not-allowed; }
+  dialog {
+    border: 0; border-radius: 18px; padding: 20px; width: min(440px, 92vw);
+    background: var(--bg); color: var(--text); box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  }
+  dialog textarea {
+    width: 100%; min-height: 140px; border-radius: 12px; border: 0; padding: 10px;
+    background: var(--card); color: var(--text); font-family: ui-monospace, monospace; font-size: 13px;
+  }
+  dialog .dlg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="runtimeBadge" class="subtitle">Loading…</div>
+  <div class="bar">
+    <div id="modePicker" class="modes" style="display:none"></div>
+    <button id="streamBtn" class="pill" style="display:none" title="Live text, final as it appears">Stream</button>
+    <button id="draftBtn" class="pill" title="Live draft text, committed at each pause">Draft</button>
+    <button id="wordsBtn" class="pill" style="display:none">Words</button>
+  </div>
+  <div id="speakerRow" class="speaker-row" style="display:none">
+    <button id="enrollBtn" class="pill">Enroll my voice</button>
+    <label><input id="followChk" type="checkbox" disabled /> Follow my voice</label>
+  </div>
+  <div id="card" class="card"><span class="placeholder">Your words will appear here.</span></div>
+  <div class="controls">
+    <div id="voicebar" class="voicebar">
+      <span class="dot"></span>
+      <div id="bars" class="bars"></div>
+      <span id="timer" class="timer">0:00</span>
+    </div>
+    <div id="status" class="status">Loading…</div>
+    <div class="mic-wrap">
+      <div id="halo" class="halo"></div>
+      <button id="micBtn" class="mic" disabled aria-label="Record">🎤</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="wordsDlg">
+  <div class="dlg-head">
+    <strong>Custom words</strong>
+    <button id="closeWords" class="pill active">Done</button>
+  </div>
+  <p style="font-size:12px;color:var(--muted);margin-top:0">
+    One word per line: written form, then optionally "=" and comma-separated readings (e.g. Haas=ハース、ハウス).
+  </p>
+  <textarea id="wordsInput" placeholder="Haas=ハース、ハウス&#10;Third Intelligence=サードインテリジェンス"></textarea>
+</dialog>
+
+<script>
+const state = {
+  // Live text while recording: "stream", "draft" (draft and commit) or null (at stop).
+  info: null, mode: null, live: null, words: "", enrolled: false, follow: false,
+  recording: false, starting: false, enrolling: false, busy: false,
+  audioCtx: null, mediaStream: null, processor: null, chunks: [], sampleCount: 0,
+  resamplePhase: 0,
+  streamId: null, startingStream: null, pushedSamples: 0, pushTimer: null, inflightPush: null,
+  startTime: 0, timerId: null,
+};
+const $ = (id) => document.getElementById(id);
+const barsEl = $("bars");
+const barEls = Array.from({ length: 28 }, () => { const s = document.createElement("span"); barsEl.appendChild(s); return s; });
+let levels = new Array(28).fill(0);
+
+function setCard(text, opts = {}) {
+  const card = $("card");
+  if (opts.enrolling) {
+    card.innerHTML = '<span class="placeholder">Recording your voice: speak alone for a few seconds, then stop.</span>';
+    return;
+  }
+  if (!text && !opts.draft) {
+    card.innerHTML = `<span class="placeholder">${opts.recording ? "Listening…" : "Your words will appear here."}</span>`;
+    return;
+  }
+  const span = document.createElement("span");
+  span.textContent = text;
+  card.innerHTML = "";
+  card.appendChild(span);
+  if (opts.draft) {
+    const d = document.createElement("span");
+    d.className = "draft"; d.textContent = opts.draft;
+    card.appendChild(d);
+  }
+  if (opts.recording) {
+    const c = document.createElement("span");
+    c.className = "caret"; c.textContent = " ▍";
+    card.appendChild(c);
+  }
+  card.scrollTop = card.scrollHeight;
+}
+
+function updateUI() {
+  const lock = state.recording || state.starting || state.busy;
+  $("micBtn").disabled = !state.info || state.starting || state.busy;
+  $("micBtn").textContent = state.recording ? "■" : "🎤";
+  $("enrollBtn").disabled = lock;
+  $("streamBtn").disabled = lock;
+  $("draftBtn").disabled = lock;
+  $("wordsBtn").disabled = lock;
+  $("followChk").disabled = lock || !state.enrolled;
+  $("modePicker").querySelectorAll("button").forEach((b) => { b.disabled = lock; });
+  $("voicebar").classList.toggle("show", state.recording);
+  $("status").style.display = state.recording ? "none" : "flex";
+  $("streamBtn").classList.toggle("active", state.live === "stream");
+  $("draftBtn").classList.toggle("active", state.live === "draft");
+  const wordCount = state.words.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
+  $("wordsBtn").textContent = wordCount > 0 ? `Words (${wordCount})` : "Words";
+  $("wordsBtn").classList.toggle("active", wordCount > 0);
+}
+
+function pushLevel(lvl) {
+  levels.shift(); levels.push(lvl);
+  barEls.forEach((el, i) => { el.style.height = (4 + 26 * levels[i]) + "px"; el.style.opacity = 0.45 + 0.55 * levels[i]; });
+  const halo = $("halo");
+  halo.style.opacity = state.recording ? 0.25 : 0;
+  halo.style.transform = `scale(${1 + lvl * 0.55})`;
+}
+
+function resampleTo16k(input, inRate, outRate) {
+  if (inRate === outRate) return new Float32Array(input);
+  const ratio = inRate / outRate;
+  const out = [];
+  let pos = state.resamplePhase;
+  while (pos < input.length) {
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const a = input[idx] || 0;
+    const b = input[Math.min(idx + 1, input.length - 1)] || 0;
+    out.push(a + (b - a) * frac);
+    pos += ratio;
+  }
+  state.resamplePhase = pos - input.length;
+  return new Float32Array(out);
+}
+
+function concatFloat32(arrays, startOffset = 0) {
+  let total = 0;
+  for (const a of arrays) total += a.length;
+  const out = new Float32Array(Math.max(0, total - startOffset));
+  let pos = 0, seen = 0;
+  for (const a of arrays) {
+    if (seen + a.length <= startOffset) { seen += a.length; continue; }
+    const skip = Math.max(0, startOffset - seen);
+    out.set(a.subarray(skip), pos);
+    pos += a.length - skip;
+    seen += a.length;
+  }
+  return out;
+}
+
+function queryParams() {
+  const p = new URLSearchParams();
+  if (state.mode) p.set("mode", state.mode);
+  if (state.follow && state.enrolled) p.set("follow", "1");
+  return p;
+}
+
+// A POST carrying the word list and then the audio. The words go in the body, where a
+// long list is not cut off by the limit on URL length; the header gives their size.
+function wordsAndAudio(pcm) {
+  const words = new TextEncoder().encode(state.words.trim());
+  const parts = pcm ? [words, pcm.buffer] : [words];
+  return { method: "POST", headers: { "X-Words-Bytes": String(words.length) }, body: new Blob(parts) };
+}
+
+async function init() {
+  try {
+    const res = await fetch("/api/info");
+    if (!res.ok) throw new Error("server returned " + res.status);
+    const info = await res.json();
+    state.info = info;
+    $("runtimeBadge").textContent = info.title;
+    if (info.modes && info.modes.length) {
+      state.mode = info.modes[0];
+      const mp = $("modePicker");
+      mp.style.display = "inline-flex";
+      info.modes.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.textContent = m;
+        if (m === state.mode) btn.className = "active";
+        btn.onclick = () => {
+          state.mode = m;
+          mp.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.textContent === m));
+        };
+        mp.appendChild(btn);
+      });
+    }
+    if (info.supports_streaming) {
+      $("streamBtn").style.display = "inline-block";
+      state.live = "stream";
+    }
+    if (info.supports_vocabulary) $("wordsBtn").style.display = "inline-block";
+    if (info.can_enroll || info.has_speaker) {
+      $("speakerRow").style.display = "flex";
+      if (!info.can_enroll) $("enrollBtn").style.display = "none";
+      if (info.has_speaker) { state.enrolled = true; state.follow = true; $("followChk").checked = true; }
+    }
+    $("status").textContent = "Tap to speak";
+  } catch (e) {
+    $("status").textContent = "Cannot connect to server: " + e.message;
+  }
+  updateUI();
+}
+
+async function startRecording(enroll = false) {
+  if (state.recording || state.starting || state.busy || !state.info) return;
+  state.starting = true;
+  updateUI();
+  try {
+    state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+  } catch (e) {
+    state.starting = false;
+    $("status").textContent = "Microphone access denied: " + e.message;
+    updateUI();
+    return;
+  }
+  const targetRate = state.info.sample_rate || 16000;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  try {
+    state.audioCtx = new AudioCtx({ sampleRate: targetRate });
+  } catch (_) {
+    state.audioCtx = new AudioCtx();
+  }
+  const src = state.audioCtx.createMediaStreamSource(state.mediaStream);
+  state.processor = state.audioCtx.createScriptProcessor(4096, 1, 1);
+  state.chunks = []; state.sampleCount = 0; state.pushedSamples = 0; state.resamplePhase = 0;
+  state.processor.onaudioprocess = (ev) => {
+    const raw = ev.inputBuffer.getChannelData(0);
+    const pcm = resampleTo16k(raw, state.audioCtx.sampleRate, targetRate);
+    state.chunks.push(pcm); state.sampleCount += pcm.length;
+    let sum = 0; for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i];
+    const db = 10 * Math.log10(Math.max(sum / Math.max(1, pcm.length), 1e-10));
+    pushLevel(Math.min(1, Math.max(0, (db + 55) / 45)));
+  };
+  src.connect(state.processor);
+  state.processor.connect(state.audioCtx.destination);
+  state.starting = false; state.recording = true; state.enrolling = enroll; state.startTime = Date.now();
+  levels.fill(0);
+  $("timer").textContent = "0:00";
+  state.timerId = setInterval(() => {
+    const s = Math.floor((Date.now() - state.startTime) / 1000);
+    $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }, 500);
+  setCard("", { recording: true, enrolling: enroll });
+  updateUI();
+
+  if (!enroll && state.live) {
+    const p = queryParams();
+    p.set("method", state.live);
+    state.startingStream = (async () => {
+      const r = await fetch("/api/stream/start?" + p.toString(), wordsAndAudio(null));
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "failed to start stream");
+      state.streamId = data.session_id;
+      state.inflightPush = null;
+      if (!state.recording) return;
+      state.pushTimer = setInterval(() => {
+        if (!state.recording || state.inflightPush || !state.streamId) return;
+        if (state.sampleCount <= state.pushedSamples) return;
+        const prevPushed = state.pushedSamples;
+        const fresh = concatFloat32(state.chunks, prevPushed);
+        state.pushedSamples += fresh.length;
+        state.inflightPush = (async () => {
+          try {
+            const r2 = await fetch(`/api/stream/push?session_id=${encodeURIComponent(state.streamId)}`, {
+              method: "POST", body: fresh.buffer,
+            });
+            const d2 = await r2.json();
+            if (!r2.ok) {
+              state.pushedSamples = prevPushed;
+            } else if (state.recording && d2.text !== undefined) {
+              setCard(d2.text, { recording: true, draft: d2.draft });
+            }
+          } catch (_) {
+            state.pushedSamples = prevPushed;
+          } finally { state.inflightPush = null; }
+        })();
+      }, 240);
+    })().catch((e) => {
+      $("status").textContent = "Error: " + e.message;
+      state.streamId = null;
+    }).finally(() => { state.startingStream = null; });
+  }
+}
+
+async function stopRecording() {
+  if (!state.recording) return;
+  state.recording = false; state.busy = true;
+  clearInterval(state.timerId); clearInterval(state.pushTimer);
+  if (state.processor) state.processor.disconnect();
+  if (state.audioCtx) await state.audioCtx.close();
+  if (state.mediaStream) state.mediaStream.getTracks().forEach((t) => t.stop());
+  pushLevel(0);
+  $("status").textContent = state.enrolling ? "Computing voiceprint…" : "Finishing…";
+  updateUI();
+  try {
+    if (state.startingStream) await state.startingStream;
+    clearInterval(state.pushTimer);
+    if (state.inflightPush) await state.inflightPush;
+    if (state.enrolling) {
+      const pcm = concatFloat32(state.chunks, 0);
+      const r = await fetch("/api/enroll", { method: "POST", body: pcm.buffer });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "enrollment failed");
+      state.enrolled = true; state.follow = true; $("followChk").checked = true;
+      $("status").textContent = `Voice enrolled (${d.elapsed.toFixed(2)} s)`;
+    } else if (state.streamId) {
+      const tail = concatFloat32(state.chunks, state.pushedSamples);
+      const sid = state.streamId; state.streamId = null;
+      const r = await fetch(`/api/stream/finish?session_id=${encodeURIComponent(sid)}`, {
+        method: "POST", body: tail.buffer,
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        // Fallback to offline transcription of the full captured audio if streaming finish failed.
+        const pcm = concatFloat32(state.chunks, 0);
+        const rOff = await fetch("/api/transcribe?" + queryParams().toString(), wordsAndAudio(pcm));
+        const dOff = await rOff.json();
+        if (!rOff.ok) throw new Error(d.error || dOff.error || "streaming failed");
+        setCard(dOff.text, { recording: false });
+        $("status").textContent = `${dOff.seconds.toFixed(1)} s of audio in ${dOff.elapsed.toFixed(2)} s (${dOff.rtfx.toFixed(1)}x RT)`;
+      } else {
+        setCard(d.text, { recording: false });
+        $("status").textContent = `Live ${d.seconds.toFixed(1)} s (compute ${d.elapsed.toFixed(2)} s, ${d.rtfx.toFixed(1)}x RT)`;
+      }
+    } else {
+      const pcm = concatFloat32(state.chunks, 0);
+      const p = queryParams();
+      const r = await fetch("/api/transcribe?" + p.toString(), wordsAndAudio(pcm));
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "transcription failed");
+      setCard(d.text, { recording: false });
+      $("status").textContent = `${d.seconds.toFixed(1)} s of audio in ${d.elapsed.toFixed(2)} s (${d.rtfx.toFixed(1)}x RT)`;
+    }
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  } finally {
+    state.enrolling = false; state.busy = false;
+    updateUI();
+  }
+}
+
+$("micBtn").onclick = () => (state.recording ? stopRecording() : startRecording(false));
+$("enrollBtn").onclick = () => startRecording(true);
+// Picking the active method again turns live text off (the whole recording is read at stop).
+const pickLive = (m) => { state.live = state.live === m ? null : m; updateUI(); };
+$("streamBtn").onclick = () => pickLive("stream");
+$("draftBtn").onclick = () => pickLive("draft");
+$("followChk").onchange = (e) => { state.follow = e.target.checked; };
+$("wordsBtn").onclick = () => { $("wordsInput").value = state.words; $("wordsDlg").showModal(); };
+$("closeWords").onclick = () => { state.words = $("wordsInput").value; $("wordsDlg").close(); updateUI(); };
+init();
+</script>
+</body>
+</html>

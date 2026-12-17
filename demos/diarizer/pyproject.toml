@@ -1,0 +1,23 @@
+[project]
+name = "haas-asr-demo-diarizer"
+version = "0.1.0"
+description = "Optional speaker diarization server for the Haas demos (NVIDIA Nemotron-3-Diarization)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Nemotron-3-Diarization requires a NeMo newer than the 2.7 that haas-asr pins.
+    "nemo-toolkit[asr]",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "numpy",
+]
+
+[tool.uv.sources]
+nemo-toolkit = { git = "https://github.com/NVIDIA/NeMo", rev = "218d0b443441b7d8aa1c832f47df310f186cf0a4" }
+
+[tool.uv]
+package = false
+compile-bytecode = true
+override-dependencies = [
+    "fsspec[http]>=2026.6.0",
+    "hydra-core>=1.3.8",
+]

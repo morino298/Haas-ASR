@@ -1,14 +1,9 @@
 """examples/speakers: turning the diarizer's segments into speaker turns (no models)."""
 
-import importlib.util
-from pathlib import Path
-
 import numpy as np
+from conftest import load_example
 
-EXAMPLE = Path(__file__).parents[1] / "examples" / "speakers" / "transcribe_with_speakers.py"
-spec = importlib.util.spec_from_file_location("transcribe_with_speakers", EXAMPLE)
-example = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(example)
+example = load_example("examples/speakers/transcribe_with_speakers.py")
 
 
 def test_segments_become_turns_in_time_order():
