@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://huggingface.co/spaces/third-intelligence/Haas-ja-v1.5">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-5-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
+  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://third-intelligence-haas-ja-v1-5.hf.space/longform">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-5-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
 </p>
 
 <p align="center">
