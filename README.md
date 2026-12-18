@@ -5,9 +5,8 @@
   </picture>
 </p>
 
-<!-- TODO(release): update the blog post link to the v1.5 post at release. -->
 <p align="center">
-  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://huggingface.co/spaces/third-intelligence/Haas-ja-v1.5">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
+  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://huggingface.co/spaces/third-intelligence/Haas-ja-v1.5">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-5-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
 </p>
 
 <p align="center">
@@ -82,7 +81,6 @@ MAI-Transcribe 2 / 2.5 (US\$0.10/hour):
 
 ![Accuracy (100 - CER strict) vs. audio hours transcribed per US$1](assets/v1.5_accuracy_vs_cost.png)
 
-<!-- TODO(release): confirm v1.5 blog post URL. -->
 For full evaluation details — including streaming, noise robustness (`asr-ja-noise-bench`),
 Focus mode, punctuation F1, and on-device benchmarks — see the
 [release blog post](https://third-intelligence.com/ja/posts/haas-ja-v1-5-release). Results

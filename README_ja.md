@@ -5,9 +5,8 @@
   </picture>
 </p>
 
-<!-- TODO(release): update the blog post link to the v1.5 post at release. -->
 <p align="center">
-  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://huggingface.co/spaces/third-intelligence/Haas-ja-v1.5">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
+  🤗 <a href="https://huggingface.co/third-intelligence/Haas-ja-v1.5">Model</a>&nbsp;&nbsp;|&nbsp;&nbsp;🖥️ <a href="https://huggingface.co/spaces/third-intelligence/Haas-ja-v1.5">Demo</a>&nbsp;&nbsp;|&nbsp;&nbsp;📑 <a href="https://third-intelligence.com/ja/posts/haas-ja-v1-5-release">Blog</a>&nbsp;&nbsp;|&nbsp;&nbsp;📊 <a href="https://huggingface.co/datasets/third-intelligence/asr-ja-bench">Benchmark</a>&nbsp;&nbsp;|&nbsp;&nbsp;📏 <a href="https://github.com/third-intelligence/jacer">jacer</a>
 </p>
 
 <p align="center">
@@ -62,7 +61,6 @@
 
 ![認識精度（100 - CER strict）と 1 ドルあたりの書き起こし時間数](assets/ja/v1.5_accuracy_vs_cost.png)
 
-<!-- TODO(release): confirm v1.5 blog post URL. -->
 ストリーミング認識、ノイズ頑健性（`asr-ja-noise-bench`）、フォーカスモード、句読点の評価、オンデバイスモデルなどの詳細な結果については、[リリースブログ](https://third-intelligence.com/ja/posts/haas-ja-v1-5-release)をご覧ください。過去のリリース結果は [Haas-ja-v1.0](docs/Haas-ja-v1.0.md) にまとめています。
 
 ## はじめに
