@@ -32,13 +32,13 @@ jobs:
         uses: astral-sh/setup-uv@v5
 
       - name: Sync ondevice dependencies
-        run: uv sync --group ondevice
+        run: uv sync --group ondevice --python 3.13
 
       - name: Convert to Core ML (int8, pre-compiled)
         run: |
           set -o pipefail
           mkdir -p ci-output
-          uv run --group ondevice python -m ondevice.coreml.convert \
+          uv run --group ondevice --python 3.13 python -m ondevice.coreml.convert \
             --nemo Haas-ja-v1.5.nemo --name Haas-ja-v1.5 \
             --out outputs/coreml --precision int8 --compile \
             2>&1 | tee ci-output/convert.log
