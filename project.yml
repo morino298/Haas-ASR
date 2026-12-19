@@ -1,0 +1,34 @@
+name: HaasDictation
+options:
+  bundleIdPrefix: com.morino298
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  HaasCoreML:
+    path: ondevice/coreml/swift
+targets:
+  HaasApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: ondevice/coreml/swift/Examples/Dictation/MacApp.swift
+      - path: ondevice/coreml/swift/Examples/Dictation/TranscribeView.swift
+      - path: ondevice/coreml/swift/Examples/Dictation/LiveMicrophone.swift
+      - path: Haas-coreml
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: HaasCoreML
+        product: HaasCoreML
+    info:
+      path: HaasApp/Info.plist
+      properties:
+        CFBundleDisplayName: Haas
+        NSMicrophoneUsageDescription: "話した言葉を文字にするためにマイクを使います。"
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.morino298.haas-dictation
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
